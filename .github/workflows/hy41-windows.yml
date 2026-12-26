@@ -1,0 +1,49 @@
+name: Basalt Hy4.1 Windows x64 SM120
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: jesdga95/basalt
+          ref: 42e031eb040040ea0eaf5a854903d73a0c6d370d
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+        with:
+          cuda-version: "13.0.2"
+          cache-key: windows-2022
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DBUILD_TESTING=OFF
+          -DBASALT_MODELS=hy4flash
+          -DBASALT_PYTHON_ENV=OFF
+          -DBASALT_CUDA_RUNPATH=OFF
+          -DCMAKE_CUDA_ARCHITECTURES=120
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          -DCMAKE_CUDA_COMPILER_LAUNCHER=ccache
+      - name: Build
+        run: cmake --build build -j 4
+      - name: Package
+        run: |
+          python tools/package_release.py --tag main-42e031e --platform windows-x64 --out dist
+          ls -lh dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: basalt-hy41-main-42e031e-windows-x64
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
