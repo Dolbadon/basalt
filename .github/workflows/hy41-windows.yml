@@ -39,7 +39,8 @@ jobs:
         run: cmake --build build -j 4
       - name: Package
         run: |
-          python tools/package_release.py --tag main-42e031e --platform windows-x64 --out dist
+          version=$(python -c 'import re; from pathlib import Path; print(re.search(r"project\(basalt VERSION (\S+)", Path("CMakeLists.txt").read_text(encoding="utf-8")).group(1))')
+          python tools/package_release.py --tag "v${version}-main.42e031e" --platform windows-x64 --out dist
           ls -lh dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
